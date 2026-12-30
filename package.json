@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "lucide-react": "^1.97.0",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
