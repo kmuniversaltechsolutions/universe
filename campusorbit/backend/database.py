@@ -205,6 +205,118 @@ def init_db() -> None:
         default_badges,
     )
 
+    # Task-Based Internships Phase 1 tables
+    cur.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS internship_domains (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS internships (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            domain_id INTEGER NOT NULL REFERENCES internship_domains(id),
+            description TEXT NOT NULL,
+            overview TEXT NOT NULL DEFAULT '',
+            skills_required TEXT NOT NULL DEFAULT '',
+            learning_objectives TEXT NOT NULL DEFAULT '',
+            duration TEXT NOT NULL DEFAULT '4 Weeks',
+            start_date TEXT,
+            end_date TEXT,
+            reg_open_date TEXT,
+            reg_close_date TEXT,
+            seats INTEGER NOT NULL DEFAULT 50,
+            fee REAL NOT NULL DEFAULT 0,
+            mode TEXT NOT NULL DEFAULT 'Online' CHECK(mode IN ('Online', 'Offline', 'Hybrid')),
+            status TEXT NOT NULL DEFAULT 'Draft' CHECK(status IN ('Draft', 'Published', 'Registration Open', 'Ongoing', 'Completed', 'Archived')),
+            eligibility TEXT NOT NULL DEFAULT '',
+            mentor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS internship_batches (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            internship_id INTEGER NOT NULL REFERENCES internships(id) ON DELETE CASCADE,
+            batch_name TEXT NOT NULL,
+            start_date TEXT,
+            end_date TEXT,
+            mentor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            status TEXT NOT NULL DEFAULT 'Upcoming' CHECK(status IN ('Upcoming', 'Active', 'Completed')),
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS internship_registrations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            internship_id INTEGER NOT NULL REFERENCES internships(id) ON DELETE CASCADE,
+            batch_id INTEGER REFERENCES internship_batches(id) ON DELETE SET NULL,
+            student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'Registered' CHECK(status IN ('Registered', 'Active', 'Completed', 'Withdrawn')),
+            registered_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(internship_id, student_id)
+        );
+        """
+    )
+
+    default_domains = [
+        ("Artificial Intelligence",), ("Machine Learning",), ("Data Science",),
+        ("Data Analytics",), ("Python Development",), ("Web Development",),
+        ("App Development",), ("Full Stack Development",), ("UI/UX Design",),
+        ("Graphic Design",), ("Digital Marketing",), ("Social Media Management",),
+        ("LinkedIn Management",), ("Content Writing",), ("Business Development",),
+        ("Human Resources",), ("Startup and Entrepreneurship",), ("Cybersecurity",),
+        ("Cloud Computing",), ("DevOps",), ("Research and Development",),
+        ("Product Management",), ("Video Editing and Media",), ("Finance and Business Analytics",),
+    ]
+    cur.executemany(
+        "INSERT OR IGNORE INTO internship_domains (name) VALUES (?)",
+        default_domains,
+    )
+
+    # UniVers Self-Learn Phase 1 tables
+    cur.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS selflearn_domains (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS selflearn_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            domain_id INTEGER NOT NULL REFERENCES selflearn_domains(id) ON DELETE CASCADE,
+            parent_category_id INTEGER REFERENCES selflearn_categories(id) ON DELETE SET NULL,
+            name TEXT NOT NULL,
+            slug TEXT UNIQUE NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        """
+    )
+
+    default_selflearn_domains = [
+        ("Programming", 1), ("Python", 2), ("Java", 3), ("C Programming", 4),
+        ("C++", 5), ("JavaScript", 6), ("HTML", 7), ("CSS", 8),
+        ("Web Development", 9), ("Full Stack Development", 10),
+        ("Artificial Intelligence", 11), ("Machine Learning", 12),
+        ("Data Science", 13), ("Data Analytics", 14),
+        ("SQL and Databases", 15), ("Cybersecurity", 16),
+        ("Cloud Computing", 17), ("DevOps", 18), ("App Development", 19),
+        ("UI/UX Design", 20), ("Digital Marketing", 21),
+        ("Business and Entrepreneurship", 22), ("Communication Skills", 23),
+        ("Career Development", 24), ("Research and Innovation", 25),
+    ]
+    cur.executemany(
+        "INSERT OR IGNORE INTO selflearn_domains (name, sort_order) VALUES (?, ?)",
+        default_selflearn_domains,
+    )
+
     default_xp_rules = [
         ("course_complete", 100, 1, None, "Complete a course"),
         ("assessment_pass", 25, 1, None, "Pass a course assessment"),
