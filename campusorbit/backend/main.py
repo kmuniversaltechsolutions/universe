@@ -13,11 +13,13 @@ from database import get_db, hash_password, init_db, verify_password
 from gamification import award_xp, router as gamification_router
 from internships import router as internships_router
 from selflearn import router as selflearn_router
+from payments import router as payments_router
 
 app = FastAPI(title="CampusOrbit API", version="1.0.0")
 app.include_router(gamification_router)
 app.include_router(internships_router)
 app.include_router(selflearn_router)
+app.include_router(payments_router)
 
 app.add_middleware(
     CORSMiddleware,

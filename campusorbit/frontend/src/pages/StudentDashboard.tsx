@@ -6,6 +6,7 @@ import { apiRequest } from '../api';
 import { WORKSHOPS } from '../data/universeData';
 import { UniVerseNavbar } from '../components/UniVerseNavbar';
 import { UniVerseFooter } from '../components/UniVerseFooter';
+import { StudentModulesSection } from '../components/StudentModulesSection';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -151,6 +152,8 @@ export const StudentDashboard: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <StudentModulesSection />
       </main>
 
       <UniVerseFooter />

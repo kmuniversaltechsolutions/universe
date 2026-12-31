@@ -317,6 +317,59 @@ def init_db() -> None:
         default_selflearn_domains,
     )
 
+    # Manual QR Payment & Refund System (V1.0) Phase 1 tables
+    cur.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS qr_payment_profiles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            upi_id TEXT NOT NULL,
+            qr_image_url TEXT NOT NULL,
+            instructions TEXT NOT NULL DEFAULT '',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            is_default INTEGER NOT NULL DEFAULT 0,
+            created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS payment_orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_code TEXT UNIQUE NOT NULL,
+            student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+            qr_profile_id INTEGER REFERENCES qr_payment_profiles(id) ON DELETE SET NULL,
+            original_amount REAL NOT NULL,
+            rv_redeemed INTEGER NOT NULL DEFAULT 0,
+            rv_discount_inr REAL NOT NULL DEFAULT 0,
+            expected_upi_amount REAL NOT NULL,
+            status TEXT NOT NULL DEFAULT 'Awaiting Payment' CHECK(status IN (
+                'Awaiting Payment', 'Pending Verification', 'Rejected',
+                'Resubmission Required', 'Approved', 'Expired', 'Cancelled',
+                'Refund Requested', 'Refund Approved', 'Refund Rejected',
+                'Refund Processing', 'Partially Refunded', 'Refunded'
+            )),
+            expires_at TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS payment_submissions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_id INTEGER NOT NULL REFERENCES payment_orders(id) ON DELETE CASCADE,
+            upi_ref_id TEXT UNIQUE NOT NULL,
+            screenshot_url TEXT NOT NULL,
+            submitted_at TEXT NOT NULL DEFAULT (datetime('now')),
+            verified_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            verified_at TEXT DEFAULT NULL,
+            rejection_reason TEXT DEFAULT NULL,
+            action_status TEXT NOT NULL DEFAULT 'Pending' CHECK(action_status IN ('Pending', 'Approved', 'Rejected'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_pay_orders_student ON payment_orders(student_id);
+        CREATE INDEX IF NOT EXISTS idx_pay_orders_status ON payment_orders(status);
+        """
+    )
+
     default_xp_rules = [
         ("course_complete", 100, 1, None, "Complete a course"),
         ("assessment_pass", 25, 1, None, "Pass a course assessment"),
