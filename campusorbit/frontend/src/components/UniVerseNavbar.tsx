@@ -60,7 +60,7 @@ export const UniVerseNavbar: React.FC = () => {
             Login
           </Link>
           <Link
-            to="/login?mode=register"
+            to="/register"
             className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity"
           >
             <Sparkles className="w-3.5 h-3.5" />

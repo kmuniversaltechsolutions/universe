@@ -3,7 +3,7 @@ import { Calendar, Video, Users, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { UniVerseNavbar } from '../components/UniVerseNavbar';
 import { UniVerseFooter } from '../components/UniVerseFooter';
-import { WORKSHOPS } from '../data/universeData';
+import { getStoredWorkshops } from '../data/universeData';
 
 export const UniVerseWorkshopsPage: React.FC = () => {
   return (
@@ -24,7 +24,7 @@ export const UniVerseWorkshopsPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-          {WORKSHOPS.map((ws) => (
+          {getStoredWorkshops().map((ws) => (
             <div
               key={ws.id}
               className="rounded-3xl bg-white border border-slate-200/80 p-6 shadow-sm flex flex-col justify-between space-y-6"

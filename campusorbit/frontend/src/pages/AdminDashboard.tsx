@@ -20,7 +20,16 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
-import { COURSES, WORKSHOPS, INTERNSHIPS } from '../data/universeData';
+import {
+  COURSES,
+  INTERNSHIPS,
+  getStoredCourses,
+  addStoredCourse,
+  getStoredWorkshops,
+  addStoredWorkshop,
+  type CourseItem,
+  type WorkshopItem,
+} from '../data/universeData';
 
 type AdminTab =
   | 'dashboard'
@@ -57,6 +66,22 @@ export const AdminDashboard: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [coursesList, setCoursesList] = useState<CourseItem[]>(() => getStoredCourses());
+  const [workshopsList, setWorkshopsList] = useState<WorkshopItem[]>(() => getStoredWorkshops());
+  const [courseForm, setCourseForm] = useState({
+    title: '',
+    category: '',
+    level: 'beginner' as 'beginner' | 'intermediate' | 'advanced',
+    price: 0,
+    description: '',
+  });
+  const [workshopForm, setWorkshopForm] = useState({
+    title: '',
+    date: '',
+    mode: 'Live Online',
+    seats: '30 seats left',
+    description: '',
+  });
   const [stats, setStats] = useState({
     totalStudents: 0,
     activeStudents: 0,
@@ -193,7 +218,7 @@ export const AdminDashboard: React.FC = () => {
                   <div>
                     <div className="text-xs font-medium text-slate-500">Courses</div>
                     <div className="text-2xl font-extrabold text-slate-900 mt-1">
-                      {COURSES.length}
+                      {coursesList.length}
                     </div>
                   </div>
                   <BookOpen className="w-5 h-5 text-indigo-500" />
@@ -203,7 +228,7 @@ export const AdminDashboard: React.FC = () => {
                   <div>
                     <div className="text-xs font-medium text-slate-500">Workshops</div>
                     <div className="text-2xl font-extrabold text-slate-900 mt-1">
-                      {WORKSHOPS.length}
+                      {workshopsList.length}
                     </div>
                   </div>
                   <Calendar className="w-5 h-5 text-sky-500" />
@@ -310,7 +335,180 @@ export const AdminDashboard: React.FC = () => {
             </div>
           )}
 
-          {activeTab !== 'dashboard' && activeTab !== 'certificates' && (
+          {activeTab === 'courses' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                <h2 className="text-lg font-bold text-slate-900">Add New Course (Admin Only)</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!courseForm.title.trim()) return;
+                    const updated = addStoredCourse({
+                      id: `course-${Date.now()}`,
+                      title: courseForm.title.trim(),
+                      category: courseForm.category.trim() || 'General',
+                      level: courseForm.level,
+                      price: Number(courseForm.price) || 0,
+                      accessDays: 60,
+                      description: courseForm.description.trim() || 'Instructor-led course.',
+                      featured: true,
+                    });
+                    setCoursesList(updated);
+                    setCourseForm({ title: '', category: '', level: 'beginner', price: 0, description: '' });
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                >
+                  <input
+                    type="text"
+                    required
+                    placeholder="Course Title"
+                    value={courseForm.title}
+                    onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Category (e.g. AI/ML, Web Dev)"
+                    value={courseForm.category}
+                    onChange={(e) => setCourseForm({ ...courseForm, category: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                  <select
+                    value={courseForm.level}
+                    onChange={(e) =>
+                      setCourseForm({
+                        ...courseForm,
+                        level: e.target.value as 'beginner' | 'intermediate' | 'advanced',
+                      })
+                    }
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  >
+                    <option value="beginner">beginner</option>
+                    <option value="intermediate">intermediate</option>
+                    <option value="advanced">advanced</option>
+                  </select>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="Price (₹)"
+                    value={courseForm.price}
+                    onChange={(e) => setCourseForm({ ...courseForm, price: Number(e.target.value) })}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                  <textarea
+                    placeholder="Course description"
+                    value={courseForm.description}
+                    onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
+                    className="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    rows={2}
+                  />
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
+                  >
+                    Add Course
+                  </button>
+                </form>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+                <h3 className="text-base font-bold text-slate-900 mb-3">
+                  Courses ({coursesList.length})
+                </h3>
+                {coursesList.length === 0 ? (
+                  <p className="text-sm text-slate-400">No courses added yet.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {coursesList.map((c) => (
+                      <li key={c.id} className="py-2.5 flex items-center justify-between">
+                        <span className="font-semibold text-slate-800">{c.title}</span>
+                        <span className="text-xs text-slate-500">
+                          {c.category} · ₹{c.price}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'workshops' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                <h2 className="text-lg font-bold text-slate-900">Add New Workshop (Admin Only)</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!workshopForm.title.trim()) return;
+                    const updated = addStoredWorkshop({
+                      id: `ws-${Date.now()}`,
+                      title: workshopForm.title.trim(),
+                      date: workshopForm.date.trim() || 'Upcoming · 10:00 AM IST',
+                      mode: workshopForm.mode,
+                      seats: workshopForm.seats,
+                      description: workshopForm.description.trim() || 'Live hands-on workshop.',
+                    });
+                    setWorkshopsList(updated);
+                    setWorkshopForm({ title: '', date: '', mode: 'Live Online', seats: '30 seats left', description: '' });
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                >
+                  <input
+                    type="text"
+                    required
+                    placeholder="Workshop Title"
+                    value={workshopForm.title}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, title: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Date & Time (e.g. Saturday 10 AM)"
+                    value={workshopForm.date}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, date: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                  <textarea
+                    placeholder="Workshop description"
+                    value={workshopForm.description}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, description: e.target.value })}
+                    className="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    rows={2}
+                  />
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+                  >
+                    Add Workshop
+                  </button>
+                </form>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+                <h3 className="text-base font-bold text-slate-900 mb-3">
+                  Workshops ({workshopsList.length})
+                </h3>
+                {workshopsList.length === 0 ? (
+                  <p className="text-sm text-slate-400">No workshops added yet.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {workshopsList.map((w) => (
+                      <li key={w.id} className="py-2.5 flex items-center justify-between">
+                        <span className="font-semibold text-slate-800">{w.title}</span>
+                        <span className="text-xs text-slate-500">{w.date}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab !== 'dashboard' &&
+            activeTab !== 'certificates' &&
+            activeTab !== 'courses' &&
+            activeTab !== 'workshops' && (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
               <h2 className="text-lg font-bold text-slate-900 capitalize">{activeTab}</h2>
               <p className="text-sm text-slate-500 mt-1">

@@ -1,3 +1,7 @@
+import os
+import random
+import smtplib
+from email.message import EmailMessage
 from datetime import datetime
 from typing import Optional
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -29,6 +33,33 @@ def startup_event():
 class LoginRequest(BaseModel):
     email: str = Field(..., min_length=3)
     password: str = Field(..., min_length=4)
+
+
+class SendOtpRequest(BaseModel):
+    email: str = Field(..., min_length=3)
+
+
+@app.post("/api/auth/send-otp")
+def send_otp(payload: SendOtpRequest):
+    code = str(random.randint(100000, 999999))
+    smtp_host = os.getenv("SMTP_HOST")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = os.getenv("SMTP_USER")
+    smtp_pass = os.getenv("SMTP_PASS")
+
+    if smtp_host and smtp_user and smtp_pass:
+        msg = EmailMessage()
+        msg["Subject"] = "Your UniVerse Verification Code"
+        msg["From"] = smtp_user
+        msg["To"] = payload.email
+        msg.set_content(f"Your UniVerse 6-digit verification code is: {code}")
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+        return {"sent": True, "mode": "smtp"}
+
+    return {"sent": True, "mode": "dev", "code": code}
 
 
 class SubmitAssignmentRequest(BaseModel):

@@ -1,26 +1,43 @@
 import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { BookOpen, Clock, Search, ChevronRight } from 'lucide-react';
 import { UniVerseNavbar } from '../components/UniVerseNavbar';
 import { UniVerseFooter } from '../components/UniVerseFooter';
-import { COURSES } from '../data/universeData';
+import { getStoredCourses } from '../data/universeData';
+import { DOMAIN_CATEGORIES } from './RegisterPage';
 
 export const UniVerseCoursesPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  const initialQ = searchParams.get('q') ?? '';
-  const [query, setQuery] = useState(initialQ);
-  const [visibleCount, setVisibleCount] = useState(6);
+  const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(12);
+
+  const allDomainCourses = useMemo(
+    () => [
+      ...getStoredCourses(),
+      ...DOMAIN_CATEGORIES.flatMap((cat) =>
+        cat.domains.map((dom) => ({
+          id: dom.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          title: dom.name,
+          category: cat.title,
+          level: 'beginner' as const,
+          description: dom.tasks.join(' · '),
+          price: 0,
+          accessDays: 60,
+        }))
+      ),
+    ],
+    []
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return COURSES;
-    return COURSES.filter(
+    if (!q) return allDomainCourses;
+    return allDomainCourses.filter(
       (c) =>
         c.title.toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q) ||
         c.description.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, allDomainCourses]);
 
   const visibleCourses = filtered.slice(0, visibleCount);
 
@@ -86,12 +103,12 @@ export const UniVerseCoursesPage: React.FC = () => {
                       <Clock className="w-3.5 h-3.5" /> {course.accessDays} days access
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <Link
+                    to="/register"
                     className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors"
                   >
                     View
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>

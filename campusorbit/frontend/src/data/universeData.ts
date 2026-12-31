@@ -41,6 +41,39 @@ export const INTERNSHIPS: InternshipItem[] = [];
 
 export const MENTORS: MentorItem[] = [];
 
+const COURSES_KEY = 'universe_courses';
+const WORKSHOPS_KEY = 'universe_workshops';
+
+export function getStoredCourses(): CourseItem[] {
+  try {
+    const raw = localStorage.getItem(COURSES_KEY);
+    return raw ? (JSON.parse(raw) as CourseItem[]) : COURSES;
+  } catch {
+    return COURSES;
+  }
+}
+
+export function addStoredCourse(course: CourseItem): CourseItem[] {
+  const next = [...getStoredCourses(), course];
+  localStorage.setItem(COURSES_KEY, JSON.stringify(next));
+  return next;
+}
+
+export function getStoredWorkshops(): WorkshopItem[] {
+  try {
+    const raw = localStorage.getItem(WORKSHOPS_KEY);
+    return raw ? (JSON.parse(raw) as WorkshopItem[]) : WORKSHOPS;
+  } catch {
+    return WORKSHOPS;
+  }
+}
+
+export function addStoredWorkshop(workshop: WorkshopItem): WorkshopItem[] {
+  const next = [...getStoredWorkshops(), workshop];
+  localStorage.setItem(WORKSHOPS_KEY, JSON.stringify(next));
+  return next;
+}
+
 export const TESTIMONIALS = [
   {
     name: 'Ananya R.',

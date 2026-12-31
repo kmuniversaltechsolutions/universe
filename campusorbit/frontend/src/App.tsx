@@ -8,6 +8,7 @@ import { UniVerseCoursesPage } from './pages/UniVerseCoursesPage';
 import { UniVerseWorkshopsPage } from './pages/UniVerseWorkshopsPage';
 import { UniVerseInternshipsPage } from './pages/UniVerseInternshipsPage';
 import { UniVerseContactPage } from './pages/UniVerseContactPage';
+import { RegisterPage } from './pages/RegisterPage';
 import { LoginPage } from './pages/LoginPage';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { FacultyDashboard } from './pages/FacultyDashboard';
@@ -49,6 +50,7 @@ export function App() {
           <Route path="/workshops" element={<UniVerseWorkshopsPage />} />
           <Route path="/internships" element={<UniVerseInternshipsPage />} />
           <Route path="/contact" element={<UniVerseContactPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route
             path="/student"

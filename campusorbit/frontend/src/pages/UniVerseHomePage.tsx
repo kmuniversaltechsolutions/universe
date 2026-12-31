@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { UniVerseNavbar } from '../components/UniVerseNavbar';
 import { UniVerseFooter } from '../components/UniVerseFooter';
-import { COURSES, MENTORS, TESTIMONIALS } from '../data/universeData';
+import { getStoredCourses, MENTORS, TESTIMONIALS } from '../data/universeData';
 
 const TRENDING_TAGS = ['Python', 'React', 'AI/ML', 'JavaScript', 'Full Stack', 'Node.js'];
 
@@ -28,7 +28,8 @@ export const UniVerseHomePage: React.FC = () => {
     navigate(query.trim() ? `/courses?q=${encodeURIComponent(query.trim())}` : '/courses');
   };
 
-  const featuredCourses = COURSES.filter((c) => c.featured);
+  const allCourses = getStoredCourses();
+  const featuredCourses = allCourses.filter((c) => c.featured);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
@@ -61,7 +62,7 @@ export const UniVerseHomePage: React.FC = () => {
                 </div>
                 <span className="text-slate-300">|</span>
                 <div>
-                  <strong className="text-slate-900">{COURSES.length}</strong> Courses
+                  <strong className="text-slate-900">{allCourses.length}</strong> Courses
                 </div>
                 <span className="text-slate-300">|</span>
                 <div>
