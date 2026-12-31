@@ -5,6 +5,9 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { UniVerseHomePage } from './pages/UniVerseHomePage';
 import { UniVerseAboutPage } from './pages/UniVerseAboutPage';
 import { UniVerseCoursesPage } from './pages/UniVerseCoursesPage';
+import { UniVerseCourseDetailPage } from './pages/UniVerseCourseDetailPage';
+import { UniVerseCourseEnrollPage } from './pages/UniVerseCourseEnrollPage';
+import { UniVerseCourseLearnPage } from './pages/UniVerseCourseLearnPage';
 import { UniVerseWorkshopsPage } from './pages/UniVerseWorkshopsPage';
 import { UniVerseInternshipsPage } from './pages/UniVerseInternshipsPage';
 import { UniVerseContactPage } from './pages/UniVerseContactPage';
@@ -47,6 +50,9 @@ export function App() {
           <Route path="/" element={<UniVerseHomePage />} />
           <Route path="/about" element={<UniVerseAboutPage />} />
           <Route path="/courses" element={<UniVerseCoursesPage />} />
+          <Route path="/courses/:courseId" element={<UniVerseCourseDetailPage />} />
+          <Route path="/courses/:courseId/enroll" element={<UniVerseCourseEnrollPage />} />
+          <Route path="/courses/:courseId/learn" element={<UniVerseCourseLearnPage />} />
           <Route path="/workshops" element={<UniVerseWorkshopsPage />} />
           <Route path="/internships" element={<UniVerseInternshipsPage />} />
           <Route path="/contact" element={<UniVerseContactPage />} />

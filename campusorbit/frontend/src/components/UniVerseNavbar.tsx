@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Sparkles, ArrowRight, Menu, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { UniVerseLogo } from './UniVerseLogo';
 
 const navLinks = [
@@ -13,7 +14,17 @@ const navLinks = [
 
 export const UniVerseNavbar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const dashboardPath =
+    user?.role === 'Admin' ? '/admin' : user?.role === 'Faculty' ? '/faculty' : '/student';
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-xs">
@@ -53,20 +64,40 @@ export const UniVerseNavbar: React.FC = () => {
 
         {/* Auth Actions */}
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          <Link
-            to="/login"
-            className="px-4 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-          >
-            Login
-          </Link>
-          <Link
-            to="/register"
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Register
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          {user ? (
+            <>
+              <Link
+                to={dashboardPath}
+                className="px-4 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="px-4 py-1.5 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="px-4 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Register
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Toggle */}

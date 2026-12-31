@@ -38,6 +38,7 @@ type AdminTab =
   | 'staff'
   | 'courses'
   | 'workshops'
+  | 'self-learn'
   | 'internships'
   | 'certificates'
   | 'payments'
@@ -53,6 +54,7 @@ const SIDEBAR_ITEMS: { id: AdminTab; label: string; icon: React.FC<{ className?:
   { id: 'staff', label: 'Staff', icon: UserCheck },
   { id: 'courses', label: 'Courses', icon: BookOpen },
   { id: 'workshops', label: 'Workshops', icon: Calendar },
+  { id: 'self-learn', label: 'Self Learn', icon: BookOpen },
   { id: 'internships', label: 'Internships', icon: Briefcase },
   { id: 'certificates', label: 'Certificates', icon: Award },
   { id: 'payments', label: 'Payments', icon: CreditCard },
@@ -70,16 +72,22 @@ export const AdminDashboard: React.FC = () => {
   const [workshopsList, setWorkshopsList] = useState<WorkshopItem[]>(() => getStoredWorkshops());
   const [courseForm, setCourseForm] = useState({
     title: '',
-    category: '',
+    description: '',
+    category: 'Web Development',
     level: 'beginner' as 'beginner' | 'intermediate' | 'advanced',
     price: 0,
-    description: '',
+    discountPrice: '',
+    discountCode: '',
+    accessDays: 60,
+    duration: '8 Weeks',
+    instructor: '',
   });
   const [workshopForm, setWorkshopForm] = useState({
     title: '',
     date: '',
     mode: 'Live Online',
     seats: '30 seats left',
+    meetingLink: '',
     description: '',
   });
   const [stats, setStats] = useState({
@@ -180,7 +188,7 @@ export const AdminDashboard: React.FC = () => {
         </header>
 
         <main className="flex-1 p-8 space-y-6 overflow-y-auto">
-          {activeTab === 'dashboard' && (
+          {(activeTab === 'dashboard' || activeTab === 'analytics') && (
             <>
               {/* Top Stats Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -337,8 +345,25 @@ export const AdminDashboard: React.FC = () => {
 
           {activeTab === 'courses' && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <h2 className="text-lg font-bold text-slate-900">Add New Course (Admin Only)</h2>
+              <div className="rounded-2xl bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 border border-indigo-100 p-6">
+                <div className="text-xs font-bold tracking-[0.15em] text-indigo-600 uppercase">
+                  COURSE BUILDER
+                </div>
+                <h2 className="text-2xl font-extrabold text-slate-900 mt-1">
+                  Build a complete learning journey
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  Create a course, then add weeks, modules, lessons, videos, and assessments below.
+                </p>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">Create a new course</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    These details appear in your public course catalogue. Once saved, add the weekly learning path below.
+                  </p>
+                </div>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -346,67 +371,143 @@ export const AdminDashboard: React.FC = () => {
                     const updated = addStoredCourse({
                       id: `course-${Date.now()}`,
                       title: courseForm.title.trim(),
-                      category: courseForm.category.trim() || 'General',
+                      category: courseForm.category.trim() || 'Web Development',
                       level: courseForm.level,
                       price: Number(courseForm.price) || 0,
-                      accessDays: 60,
+                      accessDays: Number(courseForm.accessDays) || 60,
                       description: courseForm.description.trim() || 'Instructor-led course.',
                       featured: true,
                     });
                     setCoursesList(updated);
-                    setCourseForm({ title: '', category: '', level: 'beginner', price: 0, description: '' });
+                    setCourseForm({
+                      title: '',
+                      description: '',
+                      category: 'Web Development',
+                      level: 'beginner',
+                      price: 0,
+                      discountPrice: '',
+                      discountCode: '',
+                      accessDays: 60,
+                      duration: '8 Weeks',
+                      instructor: '',
+                    });
                   }}
                   className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                 >
-                  <input
-                    type="text"
-                    required
-                    placeholder="Course Title"
-                    value={courseForm.title}
-                    onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Category (e.g. AI/ML, Web Dev)"
-                    value={courseForm.category}
-                    onChange={(e) => setCourseForm({ ...courseForm, category: e.target.value })}
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
-                  <select
-                    value={courseForm.level}
-                    onChange={(e) =>
-                      setCourseForm({
-                        ...courseForm,
-                        level: e.target.value as 'beginner' | 'intermediate' | 'advanced',
-                      })
-                    }
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  >
-                    <option value="beginner">beginner</option>
-                    <option value="intermediate">intermediate</option>
-                    <option value="advanced">advanced</option>
-                  </select>
-                  <input
-                    type="number"
-                    min={0}
-                    placeholder="Price (₹)"
-                    value={courseForm.price}
-                    onChange={(e) => setCourseForm({ ...courseForm, price: Number(e.target.value) })}
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
-                  <textarea
-                    placeholder="Course description"
-                    value={courseForm.description}
-                    onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
-                    className="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                    rows={2}
-                  />
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={courseForm.title}
+                      onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Description</label>
+                    <textarea
+                      value={courseForm.description}
+                      onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                      rows={3}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
+                    <input
+                      type="text"
+                      value={courseForm.category}
+                      onChange={(e) => setCourseForm({ ...courseForm, category: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Level</label>
+                    <select
+                      value={courseForm.level}
+                      onChange={(e) =>
+                        setCourseForm({
+                          ...courseForm,
+                          level: e.target.value as 'beginner' | 'intermediate' | 'advanced',
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    >
+                      <option value="beginner">Beginner</option>
+                      <option value="intermediate">Intermediate</option>
+                      <option value="advanced">Advanced</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Price (₹)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={courseForm.price}
+                      onChange={(e) => setCourseForm({ ...courseForm, price: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Discount Price (optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Leave empty to use full price"
+                      value={courseForm.discountPrice}
+                      onChange={(e) => setCourseForm({ ...courseForm, discountPrice: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Access Days</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={courseForm.accessDays}
+                      onChange={(e) =>
+                        setCourseForm({ ...courseForm, accessDays: Number(e.target.value) })
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Course Duration</label>
+                    <input
+                      type="text"
+                      value={courseForm.duration}
+                      onChange={(e) => setCourseForm({ ...courseForm, duration: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Discount Code (optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. UNIVERSE20"
+                      value={courseForm.discountCode}
+                      onChange={(e) => setCourseForm({ ...courseForm, discountCode: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Instructor</label>
+                    <input
+                      type="text"
+                      value={courseForm.instructor}
+                      onChange={(e) => setCourseForm({ ...courseForm, instructor: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    />
+                  </div>
                   <button
                     type="submit"
                     className="sm:col-span-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
                   >
-                    Add Course
+                    Create Course
                   </button>
                 </form>
               </div>
@@ -450,7 +551,14 @@ export const AdminDashboard: React.FC = () => {
                       description: workshopForm.description.trim() || 'Live hands-on workshop.',
                     });
                     setWorkshopsList(updated);
-                    setWorkshopForm({ title: '', date: '', mode: 'Live Online', seats: '30 seats left', description: '' });
+                    setWorkshopForm({
+                      title: '',
+                      date: '',
+                      mode: 'Live Online',
+                      seats: '30 seats left',
+                      meetingLink: '',
+                      description: '',
+                    });
                   }}
                   className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                 >
@@ -468,6 +576,13 @@ export const AdminDashboard: React.FC = () => {
                     value={workshopForm.date}
                     onChange={(e) => setWorkshopForm({ ...workshopForm, date: e.target.value })}
                     className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                  <input
+                    type="url"
+                    placeholder="Meeting Link (runs on our site)"
+                    value={workshopForm.meetingLink}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, meetingLink: e.target.value })}
+                    className="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
                   />
                   <textarea
                     placeholder="Workshop description"
@@ -505,10 +620,74 @@ export const AdminDashboard: React.FC = () => {
             </div>
           )}
 
+          {activeTab === 'self-learn' && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+              <h2 className="text-lg font-bold text-slate-900">Self Learn</h2>
+              <p className="text-sm text-slate-500">
+                Add and manage self-paced learning modules, videos, and practice tasks.
+              </p>
+            </div>
+          )}
+
+          {activeTab === 'payments' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                <h2 className="text-lg font-bold text-slate-900">Payment QR Code</h2>
+                <p className="text-xs text-slate-500">
+                  Upload your UPI / Payment QR code image so students can scan and pay.
+                </p>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                  <div className="w-44 h-44 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-xs text-slate-400">
+                    <CreditCard className="w-8 h-8 mb-2 text-slate-300" />
+                    <span>QR Code Preview</span>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      <span>Upload Payment QR</span>
+                      <input type="file" accept="image/*" className="hidden" />
+                    </label>
+                    <p className="text-xs text-slate-400">Supported formats: PNG, JPG</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                <h3 className="text-base font-bold text-slate-900">
+                  Payment User Details &amp; Screenshots
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="text-xs text-slate-500 border-b border-slate-100">
+                      <tr>
+                        <th className="py-2.5 pr-4">Student Name</th>
+                        <th className="py-2.5 pr-4">Email / Mobile</th>
+                        <th className="py-2.5 pr-4">Amount</th>
+                        <th className="py-2.5 pr-4">Transaction ID</th>
+                        <th className="py-2.5 pr-4">Screenshot</th>
+                        <th className="py-2.5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs text-slate-600">
+                      <tr>
+                        <td colSpan={6} className="py-6 text-center text-slate-400">
+                          No payment screenshots submitted yet.
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeTab !== 'dashboard' &&
+            activeTab !== 'analytics' &&
             activeTab !== 'certificates' &&
             activeTab !== 'courses' &&
-            activeTab !== 'workshops' && (
+            activeTab !== 'workshops' &&
+            activeTab !== 'self-learn' &&
+            activeTab !== 'payments' && (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
               <h2 className="text-lg font-bold text-slate-900 capitalize">{activeTab}</h2>
               <p className="text-sm text-slate-500 mt-1">
