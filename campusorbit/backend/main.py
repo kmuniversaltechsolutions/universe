@@ -6,8 +6,10 @@ from pydantic import BaseModel, Field
 
 from auth import create_access_token, get_current_user, require_role
 from database import get_db, hash_password, init_db, verify_password
+from gamification import award_xp, router as gamification_router
 
 app = FastAPI(title="CampusOrbit API", version="1.0.0")
+app.include_router(gamification_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -390,6 +392,32 @@ def enter_marks(
         """,
         (payload.student_id, payload.course_id, payload.assessment.strip(), payload.score, payload.max_score),
     )
+
+    pct = (payload.score / payload.max_score) * 100 if payload.max_score > 0 else 0
+    assessment_key = payload.assessment.strip().lower().replace(" ", "_")
+    if pct >= 40:
+        award_xp(
+            conn,
+            payload.student_id,
+            "assessment_pass",
+            f"assessment_pass:{payload.student_id}:{payload.course_id}:{assessment_key}",
+            f"Passed {payload.assessment.strip()} ({pct:.0f}%)",
+        )
+    bonus_type = (
+        "assessment_bonus_90" if pct >= 90
+        else "assessment_bonus_80" if pct >= 80
+        else "assessment_bonus_70" if pct >= 70
+        else None
+    )
+    if bonus_type:
+        award_xp(
+            conn,
+            payload.student_id,
+            bonus_type,
+            f"assessment_bonus:{payload.student_id}:{payload.course_id}:{assessment_key}",
+            f"Scored {pct:.0f}% in {payload.assessment.strip()}",
+        )
+
     conn.commit()
     conn.close()
     return {"message": "Marks saved"}

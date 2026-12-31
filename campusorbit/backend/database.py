@@ -118,6 +118,122 @@ def init_db() -> None:
     if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         seed_data(cur)
 
+    # Gamification Phase 1 tables (always ensure they exist on existing DBs)
+    cur.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS gamification_settings (
+            activity_type TEXT PRIMARY KEY,
+            xp_amount INTEGER NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            daily_limit INTEGER DEFAULT NULL,
+            description TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS student_xp_profiles (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            total_xp INTEGER NOT NULL DEFAULT 0,
+            current_level INTEGER NOT NULL DEFAULT 1,
+            weekly_xp INTEGER NOT NULL DEFAULT 0,
+            monthly_xp INTEGER NOT NULL DEFAULT 0,
+            current_streak INTEGER NOT NULL DEFAULT 0,
+            longest_streak INTEGER NOT NULL DEFAULT 0,
+            last_activity_date TEXT DEFAULT NULL,
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS xp_transactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            activity_type TEXT NOT NULL,
+            xp_awarded INTEGER NOT NULL,
+            event_ref_id TEXT UNIQUE NOT NULL,
+            status TEXT NOT NULL DEFAULT 'Completed' CHECK(status IN ('Completed', 'Reversed', 'Pending')),
+            description TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_xp_tx_user ON xp_transactions(user_id);
+        CREATE INDEX IF NOT EXISTS idx_xp_tx_created ON xp_transactions(created_at);
+
+        CREATE TABLE IF NOT EXISTS student_streak_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            activity_date TEXT NOT NULL,
+            activity_type TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(user_id, activity_date)
+        );
+
+        CREATE TABLE IF NOT EXISTS achievement_definitions (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            category TEXT NOT NULL,
+            unlock_condition TEXT NOT NULL,
+            icon TEXT NOT NULL DEFAULT 'award',
+            active INTEGER NOT NULL DEFAULT 1
+        );
+
+        CREATE TABLE IF NOT EXISTS student_achievements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            achievement_id TEXT NOT NULL REFERENCES achievement_definitions(id) ON DELETE CASCADE,
+            unlocked_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(user_id, achievement_id)
+        );
+        """
+    )
+
+    default_badges = [
+        ("first_step", "First Step", "Complete your first course", "Course", "Complete 1 course", "book-open"),
+        ("quick_learner", "Quick Learner", "Complete 3 courses", "Course", "Complete 3 courses", "zap"),
+        ("knowledge_hunter", "Knowledge Hunter", "Complete 5 courses", "Course", "Complete 5 courses", "compass"),
+        ("assessment_pro", "Assessment Pro", "Score 90% or higher in 5 assessments", "Performance", "Score >= 90% in 5 assessments", "target"),
+        ("perfect_mind", "Perfect Mind", "Score 100% in an assessment", "Performance", "Score 100% in an assessment", "sparkles"),
+        ("all_rounder", "All-Rounder", "Complete courses in 5 different categories", "Performance", "Complete courses in 5 categories", "layers"),
+        ("consistent_learner", "Consistent Learner", "Maintain a 7-day learning streak", "Consistency", "7-day learning streak", "flame"),
+        ("consistency_king", "Consistency King", "Maintain a 30-day learning streak", "Consistency", "30-day learning streak", "crown"),
+        ("rising_star", "Rising Star", "Reach Level 5 (Expert Learner)", "Progression", "Reach Level 5", "star"),
+        ("univers_legend", "UniVers Legend", "Reach Level 7 (UniVers Legend)", "Progression", "Reach Level 7", "trophy"),
+        ("iq_champion", "IQ Champion", "Earn UniVers Grandmaster in IQ Arena", "Progression", "UniVers Grandmaster in IQ Arena", "brain"),
+    ]
+    cur.executemany(
+        """
+        INSERT OR IGNORE INTO achievement_definitions (id, name, description, category, unlock_condition, icon)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        default_badges,
+    )
+
+    default_xp_rules = [
+        ("course_complete", 100, 1, None, "Complete a course"),
+        ("assessment_pass", 25, 1, None, "Pass a course assessment"),
+        ("assessment_bonus_90", 50, 1, None, "Score 90-100% in assessment"),
+        ("assessment_bonus_80", 30, 1, None, "Score 80-89% in assessment"),
+        ("assessment_bonus_70", 20, 1, None, "Score 70-79% in assessment"),
+        ("iq_arena_complete", 10, 1, 3, "Complete an IQ Arena test"),
+        ("iq_arena_bonus_90", 40, 1, 3, "Score 90-100% in IQ Arena"),
+        ("iq_arena_bonus_80", 25, 1, 3, "Score 80-89% in IQ Arena"),
+        ("iq_arena_bonus_70", 15, 1, 3, "Score 70-79% in IQ Arena"),
+        ("daily_challenge", 10, 1, 1, "Complete a daily challenge"),
+        ("streak_3", 15, 1, 1, "3-day learning streak"),
+        ("streak_7", 50, 1, 1, "7-day learning streak"),
+        ("streak_15", 100, 1, 1, "15-day learning streak"),
+        ("streak_30", 150, 1, 1, "30-day learning streak"),
+        ("streak_60", 300, 1, 1, "60-day learning streak"),
+        ("streak_100", 500, 1, 1, "100-day learning streak"),
+    ]
+    cur.executemany(
+        """
+        INSERT OR IGNORE INTO gamification_settings (activity_type, xp_amount, enabled, daily_limit, description)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        default_xp_rules,
+    )
+    cur.execute(
+        "INSERT OR IGNORE INTO student_xp_profiles (user_id) SELECT id FROM users WHERE role = 'Student'"
+    )
+
     conn.commit()
     conn.close()
 
